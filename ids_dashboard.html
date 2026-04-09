@@ -3,852 +3,683 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CIC-IDS 2018 网络入侵检测系统</title>
+    <title>CIC-IDS 2018 模型评估可视化系统（矩阵修复版）</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         :root {
-            --primary-color: #2c3e50;
-            --secondary-color: #3498db;
-            --accent-color: #e74c3c;
-            --light-color: #ecf0f1;
-            --dark-color: #2c3e50;
+            --primary: #1f2937;
+            --secondary: #3b82f6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --light: #f9fafb;
+            --dark: #111827;
         }
-
+        * { box-sizing: border-box; }
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #f8f9fa;
-            color: #333;
+            font-family: "Segoe UI", Roboto, "Microsoft YaHei", sans-serif;
+            background: var(--light);
+            color: var(--dark);
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
         }
-
-        .navbar {
-            background-color: var(--primary-color);
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-        }
-
-        .hero-section {
-            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+        .navbar { background: var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .hero {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
             color: white;
-            padding: 3rem 0;
+            padding: 2.5rem 0;
             margin-bottom: 2rem;
+            border-radius: 0 0 12px 12px;
         }
-
         .card {
             border: none;
-            border-radius: 10px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            transition: transform 0.3s ease;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
             margin-bottom: 20px;
+            overflow: hidden;
+            transition: transform 0.2s;
         }
-
-        .card:hover {
-            transform: translateY(-5px);
-        }
-
-        .card-header {
-            background-color: var(--primary-color);
-            color: white;
-            border-radius: 10px 10px 0 0 !important;
-        }
-
-        .metric-card {
-            text-align: center;
-            padding: 1.5rem;
-        }
-
-        .metric-value {
-            font-size: 2.5rem;
-            font-weight: bold;
-            color: var(--secondary-color);
-        }
-
-        .chart-container {
+        .card:hover { transform: translateY(-2px); }
+        .card-header { background: var(--primary); color: white; font-weight: 600; padding: 12px 20px; }
+        .card-body { padding: 20px; }
+        .metric-card { text-align: center; padding: 25px 15px; }
+        .metric-value { font-size: 2.5rem; font-weight: 700; color: var(--secondary); margin: 10px 0; }
+        .metric-label { font-size: 0.9rem; color: #6b7280; }
+        .chart-container { height: 350px; width: 100%; position: relative; }
+        .confusion-container { 
+            height: 600px; 
+            width: 100%; 
             position: relative;
-            height: 300px;
-            width: 100%;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            overflow: hidden;
         }
-
-        .btn-primary {
-            background-color: var(--secondary-color);
-            border: none;
-        }
-
-        .btn-primary:hover {
-            background-color: var(--primary-color);
-        }
-
-        .detection-result {
-            padding: 15px;
-            border-radius: 5px;
-            margin-top: 15px;
-            display: none;
-        }
-
-        .safe {
-            background-color: #d4edda;
-            color: #155724;
-        }
-
-        .threat {
-            background-color: #f8d7da;
-            color: #721c24;
-        }
-
-        .upload-area {
-            border: 2px dashed #ccc;
-            padding: 25px;
+        .file-upload-area {
+            border: 2px dashed #d1d5db;
+            padding: 40px 20px;
             text-align: center;
-            border-radius: 10px;
-            margin-bottom: 20px;
+            border-radius: 12px;
             cursor: pointer;
-            transition: background-color 0.3s;
+            transition: all 0.3s ease;
+            margin: 20px 0;
         }
-
-        .upload-area:hover {
-            background-color: #f0f0f0;
-        }
-
-        footer {
-            background-color: var(--dark-color);
-            color: white;
-            padding: 2rem 0;
-            margin-top: 3rem;
-        }
-
-        .loading {
+        .file-upload-area:hover { border-color: var(--secondary); background: #f3f4f6; }
+        .loading-spin {
             display: inline-block;
-            width: 20px;
-            height: 20px;
-            border: 3px solid #f3f3f3;
+            width: 18px;
+            height: 18px;
+            border: 2px solid #f3f4f6;
             border-radius: 50%;
-            border-top: 3px solid #3498db;
-            animation: spin 1s linear infinite;
+            border-top-color: #3b82f6;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
         }
-
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .table-responsive { max-height: 450px; overflow-y: auto; }
+        .table th {
+            position: sticky;
+            top: 0;
+            background: var(--primary);
+            color: white;
+            z-index: 10;
         }
-
-        .data-source {
-            font-size: 0.8rem;
-            color: #6c757d;
-            margin-top: 5px;
-        }
-
-        .alert-info {
-            background-color: #d1ecf1;
-            border-color: #bee5eb;
-            color: #0c5460;
-        }
+        .alert { border-radius: 8px; }
+        footer { background: var(--dark); color: white; padding: 2rem 0; margin-top: 3rem; }
     </style>
 </head>
 <body>
-    <!-- 导航栏 -->
-    <nav class="navbar navbar-expand-lg navbar-dark">
-        <div class="container">
-            <a class="navbar-brand" href="#">
-                <strong>CIC-IDS 2018 入侵检测系统</strong>
-            </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item">
-                        <a class="nav-link active" href="#">首页</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#model-performance">模型性能</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#detection">入侵检测</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#about">关于</a>
-                    </li>
-                </ul>
-            </div>
+<nav class="navbar navbar-expand-lg navbar-dark">
+    <div class="container">
+        <a class="navbar-brand" href="#"><i class="fas fa-shield-alt me-2"></i>CIC-IDS 2018 模型评估系统</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link active" href="#upload">上传文件</a></li>
+                <li class="nav-item"><a class="nav-link" href="#metrics">核心指标</a></li>
+                <li class="nav-item"><a class="nav-link" href="#report">分类报告</a></li>
+                <li class="nav-item"><a class="nav-link" href="#charts">可视化图表</a></li>
+                <li class="nav-item"><a class="nav-link" href="#confusion">混淆矩阵</a></li>
+            </ul>
         </div>
-    </nav>
+    </div>
+</nav>
 
-    <!-- 英雄区域 -->
-    <section class="hero-section">
-        <div class="container text-center">
-            <h1 class="display-4">基于深度学习的网络入侵检测</h1>
-            <p class="lead">使用CIC-IDS 2018数据集训练的先进AI模型，实时识别恶意网络流量</p>
-            <a href="#detection" class="btn btn-light btn-lg mt-3">开始检测</a>
+<section class="hero">
+    <div class="container text-center">
+        <h1 class="display-5 fw-bold">CIC-IDS 2018 模型评估结果可视化</h1>
+        <p class="lead mt-2">上传 evaluation_results.txt，自动解析所有指标、图表、混淆矩阵（矩阵修复版）</p>
+    </div>
+</section>
+
+<div class="container">
+    <section id="upload" class="mb-5">
+        <div class="card">
+            <div class="card-header"><i class="fas fa-file-upload me-2"></i>上传 evaluation_results.txt 文件</div>
+            <div class="card-body">
+                <div class="file-upload-area" onclick="document.getElementById('fileInput').click()">
+                    <input type="file" id="fileInput" class="d-none" accept=".txt">
+                    <i class="fas fa-cloud-upload-alt fa-3x mb-3 text-primary"></i>
+                    <h5>点击或拖拽文件到此处上传</h5>
+                    <p class="text-muted">支持完整的模型评估报告（含混淆矩阵）</p>
+                </div>
+                <div id="fileInfo" class="alert alert-light mb-0" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="fas fa-file-alt me-2 text-primary"></i>
+                            <span id="fileName">未选择文件</span>
+                            <span id="fileSize" class="text-muted ms-2"></span>
+                        </div>
+                        <button class="btn btn-sm btn-primary" id="parseBtn" onclick="parseEvaluationFile()">
+                            <span class="loading-spin" id="parseSpin" style="display: none;"></span>
+                            解析文件
+                        </button>
+                    </div>
+                </div>
+                <div id="parseStatus" class="mt-3" style="display: none;"></div>
+            </div>
         </div>
     </section>
 
-    <!-- 主要内容 -->
-    <div class="container">
-        <!-- 数据加载状态 -->
-        <div id="dataStatus" class="alert alert-info" style="display: none;">
-            <i class="fas fa-info-circle"></i> <span id="statusMessage">正在加载数据...</span>
+    <section id="metrics" class="mb-5" style="display: none;">
+        <h3 class="h5 mb-4"><i class="fas fa-tachometer-alt me-2"></i>核心评估指标</h3>
+        <div class="row g-4">
+            <div class="col-md-3 col-sm-6"><div class="card metric-card"><div class="card-body">
+                <h6 class="card-title">准确率 (Accuracy)</h6>
+                <div class="metric-value" id="accuracyValue">--</div>
+                <div class="metric-label" id="accuracyRaw">原始值: --</div>
+            </div></div></div>
+            <div class="col-md-3 col-sm-6"><div class="card metric-card"><div class="card-body">
+                <h6 class="card-title">加权精确率 (Precision)</h6>
+                <div class="metric-value" id="precisionValue">--</div>
+                <div class="metric-label" id="precisionRaw">原始值: --</div>
+            </div></div></div>
+            <div class="col-md-3 col-sm-6"><div class="card metric-card"><div class="card-body">
+                <h6 class="card-title">加权召回率 (Recall)</h6>
+                <div class="metric-value" id="recallValue">--</div>
+                <div class="metric-label" id="recallRaw">原始值: --</div>
+            </div></div></div>
+            <div class="col-md-3 col-sm-6"><div class="card metric-card"><div class="card-body">
+                <h6 class="card-title">加权F1分数 (F1-Score)</h6>
+                <div class="metric-value" id="f1Value">--</div>
+                <div class="metric-label" id="f1Raw">原始值: --</div>
+            </div></div></div>
         </div>
+    </section>
 
-        <!-- 关键指标 -->
+    <section id="report" class="mb-5" style="display: none;">
+        <h3 class="h5 mb-4"><i class="fas fa-list-alt me-2"></i>详细分类报告</h3>
+        <div class="card">
+            <div class="card-header">分类评估详情 <span class="badge bg-secondary float-end" id="classCount">0个类别</span></div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped align-middle mb-0">
+                        <thead><tr><th width="30%">攻击类别</th><th width="15%">精确率</th><th width="15%">召回率</th><th width="15%">F1分数</th><th width="25%">样本数量</th></tr></thead>
+                        <tbody id="classificationTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="charts" class="mb-5" style="display: none;">
+        <h3 class="h5 mb-4"><i class="fas fa-chart-bar me-2"></i>数据可视化</h3>
         <div class="row mb-4">
-            <div class="col-md-3">
-                <div class="card metric-card">
-                    <div class="card-body">
-                        <h5>准确率</h5>
-                        <div class="metric-value" id="accuracy">加载中...</div>
-                        <p>模型整体预测准确率</p>
-                        <div class="data-source" id="accuracySource"></div>
-                    </div>
-                </div>
+            <div class="col-md-6">
+                <div class="card"><div class="card-header">各类别精确率分布</div><div class="card-body p-3">
+                    <div class="chart-container"><canvas id="precisionChart"></canvas></div>
+                </div></div>
             </div>
-            <div class="col-md-3">
-                <div class="card metric-card">
-                    <div class="card-body">
-                        <h5>精确率</h5>
-                        <div class="metric-value" id="precision">加载中...</div>
-                        <p>攻击识别精确度</p>
-                        <div class="data-source" id="precisionSource"></div>
-                    </div>
-                </div>
+            <div class="col-md-6">
+                <div class="card"><div class="card-header">各类别召回率分布</div><div class="card-body p-3">
+                    <div class="chart-container"><canvas id="recallChart"></canvas></div>
+                </div></div>
             </div>
-            <div class="col-md-3">
-                <div class="card metric-card">
-                    <div class="card-body">
-                        <h5>召回率</h5>
-                        <div class="metric-value" id="recall">加载中...</div>
-                        <p>攻击检测覆盖率</p>
-                        <div class="data-source" id="recallSource"></div>
-                    </div>
+        </div>
+        <div class="card mb-4"><div class="card-header">各类别样本数量分布</div><div class="card-body p-3">
+            <div class="chart-container"><canvas id="sampleChart"></canvas></div>
+        </div></div>
+    </section>
+
+    <section id="confusion" class="mb-5" style="display: none;">
+        <h3 class="h5 mb-4"><i class="fas fa-table-cells me-2"></i>混淆矩阵热力图</h3>
+        <div class="card">
+            <div class="card-header">模型预测结果混淆矩阵</div>
+            <div class="card-body p-3">
+                <!-- 给Canvas设置固定初始尺寸，避免空白 -->
+                <div class="confusion-container">
+                    <canvas id="confusionMatrixChart" width="1200" height="600"></canvas>
                 </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card metric-card">
-                    <div class="card-body">
-                        <h5>F1分数</h5>
-                        <div class="metric-value" id="f1Score">加载中...</div>
-                        <p>综合性能指标</p>
-                        <div class="data-source" id="f1Source"></div>
-                    </div>
+                <div class="text-center text-muted mt-2">
+                    <small>注：颜色越深表示预测正确/错误的样本数越多</small>
                 </div>
             </div>
         </div>
+    </section>
+</div>
 
-        <!-- 模型性能部分 -->
-        <section id="model-performance" class="mb-5">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h2>模型性能分析</h2>
-                <div>
-                    <button class="btn btn-outline-primary me-2" onclick="loadEvaluationResults()">
-                        <span id="refreshIcon" class="loading" style="display: none;"></span>
-                        从文件刷新
-                    </button>
-                    <button class="btn btn-outline-secondary" onclick="useDefaultData()">
-                        使用示例数据
-                    </button>
-                </div>
-            </div>
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="card">
-                        <div class="card-header">
-                            <h5 class="mb-0">混淆矩阵可视化</h5>
-                        </div>
-                        <div class="card-body">
-                            <div id="confusionMatrixContainer">
-                                <div class="chart-container">
-                                    <canvas id="confusionMatrix"></canvas>
-                                </div>
-                                <div class="data-source" id="confusionMatrixSource"></div>
-                            </div>
-                            <div id="confusionMatrixImageContainer" style="display: none;">
-                                <img id="confusionMatrixImage" src="" class="img-fluid" alt="混淆矩阵">
-                                <div class="data-source">来源: confusion_matrix.png</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="card">
-                        <div class="card-header">
-                            <h5 class="mb-0">训练历史</h5>
-                        </div>
-                        <div class="card-body">
-                            <div id="trainingHistoryContainer">
-                                <div class="chart-container">
-                                    <canvas id="trainingHistory"></canvas>
-                                </div>
-                                <div class="data-source" id="trainingHistorySource"></div>
-                            </div>
-                            <div id="trainingHistoryImageContainer" style="display: none;">
-                                <img id="trainingHistoryImage" src="" class="img-fluid" alt="训练历史">
-                                <div class="data-source">来源: training_history.png</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+<footer><div class="container text-center"><p class="mb-0">© 2026 CIC-IDS 2018 入侵检测系统 | 模型评估结果可视化平台</p></div></footer>
 
-            <div class="row mt-4">
-                <div class="col-12">
-                    <div class="card">
-                        <div class="card-header">
-                            <h5 class="mb-0">分类报告</h5>
-                        </div>
-                        <div class="card-body">
-                            <div class="table-responsive">
-                                <table class="table table-striped" id="classificationTable">
-                                    <thead>
-                                        <tr>
-                                            <th>类别</th>
-                                            <th>精确率</th>
-                                            <th>召回率</th>
-                                            <th>F1分数</th>
-                                            <th>支持数</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td colspan="5" class="text-center">加载数据中...</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div class="data-source" id="classificationSource"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// ==============================================
+// 全局状态管理
+// ==============================================
+let chartInstances = { precision: null, recall: null, sample: null };
+let parsedData = { overall: {}, classes: [], confusionMatrix: [] };
 
-        <!-- 入侵检测部分 -->
-        <section id="detection" class="mb-5">
-            <h2 class="mb-4">网络流量入侵检测</h2>
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="card">
-                        <div class="card-header">
-                            <h5 class="mb-0">单条流量检测</h5>
-                        </div>
-                        <div class="card-body">
-                            <form id="singleDetectionForm">
-                                <div class="mb-3">
-                                    <label class="form-label">流量特征数据 (CSV格式)</label>
-                                    <textarea class="form-control" rows="5" placeholder="请输入网络流量特征数据..."></textarea>
-                                </div>
-                                <button type="button" class="btn btn-primary w-100" onclick="analyzeTraffic()">分析流量</button>
-                            </form>
-                            <div id="singleResult" class="detection-result">
-                                <h5>检测结果</h5>
-                                <p id="resultText"></p>
-                                <div id="confidenceBar" class="progress mt-2" style="height: 20px;">
-                                    <div class="progress-bar" role="progressbar" style="width: 0%;"></div>
-                                </div>
-                                <small id="confidenceValue" class="text-muted">置信度: 0%</small>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="card">
-                        <div class="card-header">
-                            <h5 class="mb-0">批量流量检测</h5>
-                        </div>
-                        <div class="card-body">
-                            <div class="upload-area" onclick="document.getElementById('fileInput').click()">
-                                <i class="fas fa-cloud-upload-alt fa-3x mb-3"></i>
-                                <h5>上传流量数据文件</h5>
-                                <p class="text-muted">支持CSV格式文件，最大100MB</p>
-                                <input type="file" id="fileInput" hidden accept=".csv">
-                            </div>
-                            <div id="fileInfo" class="mb-3" style="display: none;">
-                                <p>已选择文件: <span id="fileName"></span></p>
-                                <button type="button" class="btn btn-primary w-100" onclick="analyzeBatch()">分析批量数据</button>
-                            </div>
-                            <div id="batchResult" class="detection-result">
-                                <h5>批量分析结果</h5>
-                                <p>正常流量: <span id="normalCount">0</span> ( <span id="normalPercent">0%</span> )</p>
-                                <p>恶意流量: <span id="maliciousCount">0</span> ( <span id="maliciousPercent">0%</span> )</p>
-                                <div class="mt-3">
-                                    <h6>攻击类型分布</h6>
-                                    <div id="attackDistribution">
-                                        <!-- 分布图表将通过JS动态生成 -->
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- 关于部分 -->
-        <section id="about" class="mb-5">
-            <h2 class="mb-4">关于此项目</h2>
-            <div class="card">
-                <div class="card-body">
-                    <h5>CIC-IDS 2018 数据集</h5>
-                    <p>CIC-IDS2018数据集包含基于真实网络环境生成的良性流量和最新攻击流量，由加拿大网络安全研究所创建。数据集涵盖了多种常见攻击类型，如暴力破解、DDoS、网络钓鱼等。</p>
-
-                    <h5>模型架构</h5>
-                    <p>本系统使用深度神经网络模型，包含多个隐藏层和Dropout层以防止过拟合。模型使用TensorFlow/Keras框架构建，并在CIC-IDS2018数据集上进行了训练和验证。</p>
-
-                    <h5>系统功能</h5>
-                    <ul>
-                        <li>实时网络流量分析</li>
-                        <li>批量流量数据检测</li>
-                        <li>详细的攻击分类</li>
-                        <li>可视化性能报告</li>
-                    </ul>
-                </div>
-            </div>
-        </section>
-    </div>
-
-    <!-- 页脚 -->
-    <footer>
-        <div class="container">
-            <div class="row">
-                <div class="col-md-6">
-                    <h5>CIC-IDS 2018 入侵检测系统</h5>
-                    <p>基于深度学习的网络流量分析与恶意行为检测平台</p>
-                </div>
-                <div class="col-md-6 text-md-end">
-                    <p>© 2023 网络安全研究团队</p>
-                    <p>版本: 1.0.0</p>
-                </div>
-            </div>
-        </div>
-    </footer>
-
-    <!-- JavaScript -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        // 全局变量存储图表实例
-        let confusionMatrixChart = null;
-        let trainingHistoryChart = null;
-
-        // 页面加载时读取数据
-        document.addEventListener('DOMContentLoaded', function() {
-            showStatus('正在加载评估结果...');
-            loadEvaluationResults();
-            setupFileUpload();
+// ==============================================
+// 图表销毁函数（彻底解决Canvas冲突）
+// ==============================================
+function destroyAllCharts() {
+    Object.keys(chartInstances).forEach(key => {
+        if (chartInstances[key] && typeof chartInstances[key].destroy === 'function') {
+            try { chartInstances[key].destroy(); } catch (e) {}
+            chartInstances[key] = null;
+        }
+    });
+    if (window.Chart && window.Chart.instances) {
+        Object.values(window.Chart.instances).forEach(chart => {
+            if (chart && typeof chart.destroy === 'function') try { chart.destroy(); } catch (e) {}
         });
+    }
+}
 
-        // 显示状态消息
-        function showStatus(message) {
-            document.getElementById('dataStatus').style.display = 'block';
-            document.getElementById('statusMessage').textContent = message;
+// ==============================================
+// 文件上传监听
+// ==============================================
+document.getElementById('fileInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!file.name.endsWith('.txt')) {
+        showStatus('请上传正确的 evaluation_results.txt 文件', 'danger');
+        return;
+    }
+    document.getElementById('fileInfo').style.display = 'block';
+    document.getElementById('fileName').textContent = file.name;
+    document.getElementById('fileSize').textContent = formatFileSize(file.size);
+    showStatus('', '');
+});
+
+// ==============================================
+// 解析文件入口
+// ==============================================
+function parseEvaluationFile() {
+    const file = document.getElementById('fileInput').files[0];
+    if (!file) {
+        showStatus('请先选择 evaluation_results.txt 文件', 'warning');
+        return;
+    }
+
+    destroyAllCharts();
+    document.getElementById('parseSpin').style.display = 'inline-block';
+    document.getElementById('parseBtn').disabled = true;
+    showStatus('正在解析文件，请稍候...', 'info');
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const content = e.target.result;
+            parsedData = parseEvaluationContent(content);
+
+            if (!parsedData.overall.accuracy || parsedData.classes.length === 0) {
+                throw new Error('文件格式不正确，无法提取有效数据');
+            }
+
+            renderParsedData();
+            showStatus(`文件解析成功！共提取 ${parsedData.classes.length} 个类别数据`, 'success');
+
+            document.getElementById('metrics').style.display = 'block';
+            document.getElementById('report').style.display = 'block';
+            document.getElementById('charts').style.display = 'block';
+            document.getElementById('confusion').style.display = 'block';
+
+            document.getElementById('metrics').scrollIntoView({ behavior: 'smooth' });
+
+        } catch (error) {
+            showStatus(`解析失败: ${error.message}`, 'danger');
+            console.error('解析错误详情:', error);
+        } finally {
+            document.getElementById('parseSpin').style.display = 'none';
+            document.getElementById('parseBtn').disabled = false;
         }
+    };
 
-        // 隐藏状态消息
-        function hideStatus() {
-            document.getElementById('dataStatus').style.display = 'none';
-        }
+    reader.onerror = function() {
+        showStatus('文件读取失败，请重试', 'danger');
+        document.getElementById('parseSpin').style.display = 'none';
+        document.getElementById('parseBtn').disabled = false;
+    };
 
-        // 设置文件上传处理
-        function setupFileUpload() {
-            document.getElementById('fileInput').addEventListener('change', function(e) {
-                if (e.target.files.length > 0) {
-                    document.getElementById('fileName').textContent = e.target.files[0].name;
-                    document.getElementById('fileInfo').style.display = 'block';
-                }
-            });
-        }
+    reader.readAsText(file);
+}
 
-        // 加载评估结果
-        async function loadEvaluationResults() {
-            showStatus('正在从本地文件加载数据...');
-            document.getElementById('refreshIcon').style.display = 'inline-block';
-            document.querySelector('button[onclick="loadEvaluationResults()"]').disabled = true;
+// ==============================================
+// 核心解析器（强化混淆矩阵解析）
+// ==============================================
+function parseEvaluationContent(content) {
+    const result = { overall: {}, classes: [], confusionMatrix: [] };
+    const lines = content.split('\n').map(line => line.trimEnd()).filter(line => line.trim() !== '');
+    let inClassificationReport = false;
+    let inConfusionMatrix = false;
+    let currentMatrixRow = [];
 
-            try {
-                // 尝试从根目录读取评估结果
-                const evalResponse = await fetch('evaluation_results.txt');
-                if (evalResponse.ok) {
-                    const evalText = await evalResponse.text();
-                    parseEvaluationResults(evalText);
-                    updateDataSource('evaluation_results.txt');
-                } else {
-                    throw new Error('无法读取评估结果文件');
-                }
-
-                // 尝试加载混淆矩阵图片
-                await loadConfusionMatrixImage();
-
-                // 尝试加载训练历史图片
-                await loadTrainingHistoryImage();
-
-                hideStatus();
-
-            } catch (error) {
-                console.error('读取数据失败:', error);
-                showStatus('无法加载本地数据: ' + error.message + '。请使用示例数据或检查文件路径。');
-                useDefaultData();
-            } finally {
-                document.getElementById('refreshIcon').style.display = 'none';
-                document.querySelector('button[onclick="loadEvaluationResults()"]').disabled = false;
+    lines.forEach((line) => {
+        // 提取整体指标
+        if (line.includes('准确率:')) result.overall.accuracy = parseFloat(line.split(':')[1].trim());
+        else if (line.includes('加权精确率:')) result.overall.weighted_precision = parseFloat(line.split(':')[1].trim());
+        else if (line.includes('加权召回率:')) result.overall.weighted_recall = parseFloat(line.split(':')[1].trim());
+        else if (line.includes('加权F1分数:')) result.overall.weighted_f1 = parseFloat(line.split(':')[1].trim());
+        else if (line.includes('Accuracy:') && !line.includes('weighted')) result.overall.accuracy = parseFloat(line.split(':')[1].trim());
+        else if (line.startsWith('weighted avg')) {
+            const parts = line.split(/\s+/).filter(p => p);
+            if (parts.length >= 4) {
+                result.overall.weighted_precision = parseFloat(parts[1]);
+                result.overall.weighted_recall = parseFloat(parts[2]);
+                result.overall.weighted_f1 = parseFloat(parts[3]);
             }
         }
 
-        // 更新数据来源显示
-        function updateDataSource(filename) {
-            const sources = document.querySelectorAll('.data-source');
-            sources.forEach(source => {
-                source.textContent = `来源: ${filename}`;
-            });
+        // 分类报告解析
+        if (line.includes('precision    recall  f1-score   support')) {
+            inClassificationReport = true;
+            return;
         }
-
-        // 解析评估结果 - 更灵活的解析器
-        function parseEvaluationResults(text) {
-            console.log('原始评估结果:', text);
-
-            const lines = text.split('\n');
-            let metrics = {};
-            let classificationData = [];
-
-            // 多种格式的解析尝试
-            for (const line of lines) {
-                const trimmedLine = line.trim();
-
-                if (trimmedLine === '') continue;
-
-                // 解析整体指标 - 支持多种格式
-                if (trimmedLine.toLowerCase().includes('accuracy') || trimmedLine.includes('准确率')) {
-                    const valueMatch = trimmedLine.match(/[\d.]+/);
-                    if (valueMatch) metrics.accuracy = parseFloat(valueMatch[0]) * 100;
+        if (inClassificationReport && (line.startsWith('micro avg') || line.startsWith('macro avg') || line.startsWith('weighted avg'))) {
+            inClassificationReport = false;
+            return;
+        }
+        if (inClassificationReport) {
+            const parts = line.split(/\s+/).filter(p => p);
+            let valueStart = 0;
+            let className = '';
+            for (let i = 0; i < parts.length; i++) {
+                if (!isNaN(parseFloat(parts[i])) && parts[i] !== '') {
+                    valueStart = i;
+                    break;
                 }
-                if (trimmedLine.toLowerCase().includes('precision') || trimmedLine.includes('精确率')) {
-                    const valueMatch = trimmedLine.match(/[\d.]+/);
-                    if (valueMatch) metrics.precision = parseFloat(valueMatch[0]) * 100;
-                }
-                if (trimmedLine.toLowerCase().includes('recall') || trimmedLine.includes('召回率')) {
-                    const valueMatch = trimmedLine.match(/[\d.]+/);
-                    if (valueMatch) metrics.recall = parseFloat(valueMatch[0]) * 100;
-                }
-                if (trimmedLine.toLowerCase().includes('f1') || trimmedLine.includes('f1分数')) {
-                    const valueMatch = trimmedLine.match(/[\d.]+/);
-                    if (valueMatch) metrics.f1Score = parseFloat(valueMatch[0]) * 100;
-                }
-
-                // 解析分类报告 - 更灵活的匹配
-                const parts = trimmedLine.split(/\s+/).filter(part => part !== '');
-                if (parts.length >= 5) {
-                    // 检查是否包含数字值
-                    const precision = parseFloat(parts[1]);
-                    const recall = parseFloat(parts[2]);
-                    const f1 = parseFloat(parts[3]);
-                    const support = parseInt(parts[4]);
-
-                    if (!isNaN(precision) && !isNaN(recall) && !isNaN(f1) && !isNaN(support)) {
-                        classificationData.push({
-                            category: parts[0],
-                            precision: precision,
-                            recall: recall,
-                            f1: f1,
-                            support: support
-                        });
-                    }
-                }
+                className += (className ? ' ' : '') + parts[i];
             }
-
-            console.log('解析后的指标:', metrics);
-            console.log('解析后的分类数据:', classificationData);
-
-            // 更新界面
-            updateMetrics(metrics);
-            if (classificationData.length > 0) {
-                updateClassificationTable(classificationData);
-                updateConfusionMatrix(classificationData);
-            } else {
-                console.warn('未找到分类数据，使用默认数据');
-                useDefaultClassificationData();
+            if (valueStart >= 0 && valueStart < parts.length - 3) {
+                const precision = parseFloat(parts[valueStart]);
+                const recall = parseFloat(parts[valueStart + 1]);
+                const f1 = parseFloat(parts[valueStart + 2]);
+                const support = parseInt(parts[valueStart + 3]);
+                if (!isNaN(precision) && !isNaN(recall) && !isNaN(f1) && !isNaN(support)) {
+                    result.classes.push({ 
+                        name: className.trim(), 
+                        precision, recall, f1, support 
+                    });
+                }
             }
         }
 
-        // 加载混淆矩阵图片
-        async function loadConfusionMatrixImage() {
-            try {
-                const response = await fetch('confusion_matrix.png');
-                if (response.ok) {
-                    // 创建对象URL
-                    const blob = await response.blob();
-                    const url = URL.createObjectURL(blob);
+        // 强化混淆矩阵解析（兼容多行/多格式矩阵）
+        if (line.includes('混淆矩阵:')) {
+            inConfusionMatrix = true;
+            result.confusionMatrix = [];
+            currentMatrixRow = [];
+            return;
+        }
+        if (inConfusionMatrix) {
+            // 匹配矩阵行（支持[数字,数字]、[数字 数字]、纯数字行）
+            const cleanLine = line.replace(/[\[\],]/g, ' ').trim();
+            if (cleanLine === '') return;
+            
+            const numbers = cleanLine.split(/\s+/).map(num => {
+                const val = parseInt(num);
+                return isNaN(val) ? 0 : val;
+            }).filter(num => num >= 0);
 
-                    document.getElementById('confusionMatrixContainer').style.display = 'none';
-                    document.getElementById('confusionMatrixImageContainer').style.display = 'block';
-                    document.getElementById('confusionMatrixImage').src = url;
-                    document.getElementById('confusionMatrixSource').textContent = '来源: confusion_matrix.png';
+            if (numbers.length > 0) {
+                currentMatrixRow = currentMatrixRow.concat(numbers);
+                // 当行长度等于类别数时，完成一行
+                if (currentMatrixRow.length >= result.classes.length && result.classes.length > 0) {
+                    result.confusionMatrix.push(currentMatrixRow.slice(0, result.classes.length));
+                    currentMatrixRow = [];
                 }
-            } catch (error) {
-                console.log('无法加载混淆矩阵图片，使用图表显示');
+            }
+
+            // 矩阵结束条件：遇到非数字行
+            if (!cleanLine.match(/^\d+$/) && result.confusionMatrix.length >= result.classes.length) {
+                inConfusionMatrix = false;
             }
         }
+    });
 
-        // 加载训练历史图片
-        async function loadTrainingHistoryImage() {
-            try {
-                const response = await fetch('training_history.png');
-                if (response.ok) {
-                    const blob = await response.blob();
-                    const url = URL.createObjectURL(blob);
+    // 兜底：补全矩阵（确保维度正确）
+    const classCount = result.classes.length;
+    if (result.confusionMatrix.length < classCount) {
+        const newMatrix = [];
+        for (let i = 0; i < classCount; i++) {
+            newMatrix.push(result.confusionMatrix[i] || Array(classCount).fill(0));
+        }
+        result.confusionMatrix = newMatrix;
+    }
 
-                    document.getElementById('trainingHistoryContainer').style.display = 'none';
-                    document.getElementById('trainingHistoryImageContainer').style.display = 'block';
-                    document.getElementById('trainingHistoryImage').src = url;
-                    document.getElementById('trainingHistorySource').textContent = '来源: training_history.png';
-                }
-            } catch (error) {
-                console.log('无法加载训练历史图片，使用图表显示');
+    // 数据校验
+    result.overall.accuracy = isNaN(result.overall.accuracy) ? 0 : result.overall.accuracy;
+    result.overall.weighted_precision = isNaN(result.overall.weighted_precision) ? 0 : result.overall.weighted_precision;
+    result.overall.weighted_recall = isNaN(result.overall.weighted_recall) ? 0 : result.overall.weighted_recall;
+    result.overall.weighted_f1 = isNaN(result.overall.weighted_f1) ? 0 : result.overall.weighted_f1;
+
+    return result;
+}
+
+// ==============================================
+// 渲染数据
+// ==============================================
+function renderParsedData() {
+    const overall = parsedData.overall;
+    
+    // 渲染核心指标
+    document.getElementById('accuracyValue').textContent = `${(overall.accuracy * 100).toFixed(1)}%`;
+    document.getElementById('accuracyRaw').textContent = `原始值: ${overall.accuracy.toFixed(4)}`;
+    document.getElementById('precisionValue').textContent = `${(overall.weighted_precision * 100).toFixed(1)}%`;
+    document.getElementById('precisionRaw').textContent = `原始值: ${overall.weighted_precision.toFixed(4)}`;
+    document.getElementById('recallValue').textContent = `${(overall.weighted_recall * 100).toFixed(1)}%`;
+    document.getElementById('recallRaw').textContent = `原始值: ${overall.weighted_recall.toFixed(4)}`;
+    document.getElementById('f1Value').textContent = `${(overall.weighted_f1 * 100).toFixed(1)}%`;
+    document.getElementById('f1Raw').textContent = `原始值: ${overall.weighted_f1.toFixed(4)}`;
+
+    // 渲染分类表格
+    const tableBody = document.getElementById('classificationTable');
+    tableBody.innerHTML = '';
+    document.getElementById('classCount').textContent = `${parsedData.classes.length}个类别`;
+
+    parsedData.classes.forEach(item => {
+        const tr = document.createElement('tr');
+        let precisionClass = item.precision < 0.5 ? 'text-danger fw-bold' : '';
+        let recallClass = item.recall < 0.5 ? 'text-danger fw-bold' : '';
+        let f1Class = item.f1 < 0.5 ? 'text-danger fw-bold' : '';
+        tr.innerHTML = `
+            <td>${item.name}</td>
+            <td class="${precisionClass}">${item.precision.toFixed(4)}</td>
+            <td class="${recallClass}">${item.recall.toFixed(4)}</td>
+            <td class="${f1Class}">${item.f1.toFixed(4)}</td>
+            <td>${item.support.toLocaleString()}</td>
+        `;
+        tableBody.appendChild(tr);
+    });
+
+    // 渲染图表
+    renderCharts();
+    // 渲染混淆矩阵（核心修复：强制渲染，增加日志）
+    console.log('开始渲染混淆矩阵，矩阵数据:', parsedData.confusionMatrix);
+    renderConfusionMatrix();
+}
+
+// ==============================================
+// 渲染基础图表
+// ==============================================
+function renderCharts() {
+    const classNames = parsedData.classes.map(c => c.name);
+    const precisions = parsedData.classes.map(c => c.precision);
+    const recalls = parsedData.classes.map(c => c.recall);
+    const supports = parsedData.classes.map(c => c.support);
+
+    const colors = [
+        '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899',
+        '#6366f1', '#14b8a6', '#f97316', '#dc2626', '#7c3aed',
+        '#db2777', '#4f46e5', '#3b82f6'
+    ];
+
+    // 精确率图表
+    chartInstances.precision = new Chart(document.getElementById('precisionChart'), {
+        type: 'bar',
+        data: { labels: classNames, datasets: [{ label: '精确率', data: precisions, backgroundColor: colors.slice(0, classNames.length), borderWidth: 0, borderRadius: 4 }] },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `精确率: ${ctx.raw.toFixed(4)} (${(ctx.raw*100).toFixed(1)}%)` } } },
+            scales: {
+                y: { beginAtZero: true, min: 0, max: 1.05, reverse: false, title: { display: true, text: '精确率' }, ticks: { callback: val => val.toFixed(1) } },
+                x: { ticks: { rotation: 45, font: { size: 10 } } }
             }
         }
+    });
 
-        // 更新指标显示
-        function updateMetrics(metrics) {
-            if (metrics.accuracy) {
-                document.getElementById('accuracy').textContent = metrics.accuracy.toFixed(1) + '%';
-                document.getElementById('accuracySource').textContent = '来自 evaluation_results.txt';
-            } else {
-                document.getElementById('accuracy').textContent = 'N/A';
-            }
-            if (metrics.precision) {
-                document.getElementById('precision').textContent = metrics.precision.toFixed(1) + '%';
-                document.getElementById('precisionSource').textContent = '来自 evaluation_results.txt';
-            } else {
-                document.getElementById('precision').textContent = 'N/A';
-            }
-            if (metrics.recall) {
-                document.getElementById('recall').textContent = metrics.recall.toFixed(1) + '%';
-                document.getElementById('recallSource').textContent = '来自 evaluation_results.txt';
-            } else {
-                document.getElementById('recall').textContent = 'N/A';
-            }
-            if (metrics.f1Score) {
-                document.getElementById('f1Score').textContent = metrics.f1Score.toFixed(1) + '%';
-                document.getElementById('f1Source').textContent = '来自 evaluation_results.txt';
-            } else {
-                document.getElementById('f1Score').textContent = 'N/A';
+    // 召回率图表
+    chartInstances.recall = new Chart(document.getElementById('recallChart'), {
+        type: 'bar',
+        data: { labels: classNames, datasets: [{ label: '召回率', data: recalls, backgroundColor: colors.slice(0, classNames.length), borderWidth: 0, borderRadius: 4 }] },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `召回率: ${ctx.raw.toFixed(4)} (${(ctx.raw*100).toFixed(1)}%)` } } },
+            scales: {
+                y: { beginAtZero: true, min: 0, max: 1.05, reverse: false, title: { display: true, text: '召回率' }, ticks: { callback: val => val.toFixed(1) } },
+                x: { ticks: { rotation: 45, font: { size: 10 } } }
             }
         }
+    });
 
-        // 使用默认分类数据
-        function useDefaultClassificationData() {
-            const defaultClassificationData = [
-                { category: '正常流量', precision: 0.99, recall: 0.98, f1: 0.99, support: 128027 },
-                { category: 'DDoS攻击', precision: 0.97, recall: 0.96, f1: 0.97, support: 41835 },
-                { category: '端口扫描', precision: 0.95, recall: 0.97, f1: 0.96, support: 25973 },
-                { category: 'Botnet', precision: 0.96, recall: 0.94, f1: 0.95, support: 18645 },
-                { category: '暴力破解', precision: 0.98, recall: 0.97, f1: 0.98, support: 15730 }
-            ];
-
-            updateClassificationTable(defaultClassificationData);
-            updateConfusionMatrix(defaultClassificationData);
-            document.getElementById('classificationSource').textContent = '来源: 示例数据';
-        }
-
-        // 更新分类表格
-        function updateClassificationTable(data) {
-            const tbody = document.querySelector('#classificationTable tbody');
-            tbody.innerHTML = '';
-
-            data.forEach(item => {
-                const row = document.createElement('tr');
-                row.innerHTML = `
-                    <td>${item.category}</td>
-                    <td>${item.precision.toFixed(3)}</td>
-                    <td>${item.recall.toFixed(3)}</td>
-                    <td>${item.f1.toFixed(3)}</td>
-                    <td>${item.support.toLocaleString()}</td>
-                `;
-                tbody.appendChild(row);
-            });
-
-            document.getElementById('classificationSource').textContent = '来自 evaluation_results.txt';
-        }
-
-        // 更新混淆矩阵图表
-        function updateConfusionMatrix(data) {
-            const ctx = document.getElementById('confusionMatrix').getContext('2d');
-
-            if (confusionMatrixChart) {
-                confusionMatrixChart.destroy();
-            }
-
-            confusionMatrixChart = new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: data.map(item => item.category),
-                    datasets: [{
-                        label: '精确率 (%)',
-                        data: data.map(item => item.precision * 100),
-                        backgroundColor: '#3498db',
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    plugins: {
-                        title: {
-                            display: true,
-                            text: '各类别精确率'
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            max: 100,
-                            title: {
-                                display: true,
-                                text: '百分比 (%)'
-                            }
-                        }
-                    }
-                }
-            });
-        }
-
-        // 使用默认数据
-        function useDefaultData() {
-            showStatus('使用示例数据进行演示');
-
-            const defaultMetrics = {
-                accuracy: 98.7,
-                precision: 96.5,
-                recall: 97.2,
-                f1Score: 96.8
-            };
-
-            updateMetrics(defaultMetrics);
-            useDefaultClassificationData();
-
-            // 设置默认训练历史
-            const defaultHistory = {
-                accuracy: Array.from({length: 100}, (_, i) => 0.7 + (i / 100) * 0.29),
-                val_accuracy: Array.from({length: 100}, (_, i) => 0.68 + (i / 100) * 0.27),
-                epochs: Array.from({length: 100}, (_, i) => i + 1)
-            };
-            updateTrainingHistoryChart(defaultHistory);
-
-            // 更新数据来源显示
-            const sources = document.querySelectorAll('.data-source');
-            sources.forEach(source => {
-                if (!source.textContent.includes('来源:')) {
-                    source.textContent = '来源: 示例数据';
-                }
-            });
-
-            setTimeout(() => hideStatus(), 2000);
-        }
-
-        // 更新训练历史图表
-        function updateTrainingHistoryChart(historyData) {
-            const ctx = document.getElementById('trainingHistory').getContext('2d');
-
-            if (trainingHistoryChart) {
-                trainingHistoryChart.destroy();
-            }
-
-            trainingHistoryChart = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: historyData.epochs,
-                    datasets: [{
-                        label: '训练准确率',
-                        data: historyData.accuracy,
-                        borderColor: '#3498db',
-                        tension: 0.3,
-                        pointRadius: 0
-                    }, {
-                        label: '验证准确率',
-                        data: historyData.val_accuracy,
-                        borderColor: '#2ecc71',
-                        tension: 0.3,
-                        pointRadius: 0
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    plugins: {
-                        title: {
-                            display: true,
-                            text: '训练过程准确率变化'
-                        }
-                    },
-                    scales: {
-                        y: {
-                            min: 0.6,
-                            max: 1.0,
-                            title: {
-                                display: true,
-                                text: '准确率'
-                            }
-                        },
-                        x: {
-                            title: {
-                                display: true,
-                                text: '训练轮次'
-                            }
+    // 样本分布饼图
+    chartInstances.sample = new Chart(document.getElementById('sampleChart'), {
+        type: 'pie',
+        data: { labels: classNames, datasets: [{ data: supports, backgroundColor: colors.slice(0, classNames.length), borderWidth: 1, borderColor: '#fff' }] },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        label: ctx => {
+                            const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                            const pct = ((ctx.raw / total) * 100).toFixed(1);
+                            return `${ctx.label}: ${ctx.raw.toLocaleString()} (${pct}%)`;
                         }
                     }
                 }
-            });
-        }
-
-        // 分析流量函数
-        function analyzeTraffic() {
-            const resultDiv = document.getElementById('singleResult');
-            const resultText = document.getElementById('resultText');
-            const confidenceBar = document.querySelector('#confidenceBar .progress-bar');
-            const confidenceValue = document.getElementById('confidenceValue');
-
-            resultDiv.style.display = 'block';
-            resultDiv.className = 'detection-result';
-
-            const isMalicious = Math.random() > 0.7;
-            const confidence = Math.floor(Math.random() * 40) + 60;
-
-            if (isMalicious) {
-                const attackTypes = ['DDoS攻击', '端口扫描', 'Botnet', '暴力破解'];
-                const attackType = attackTypes[Math.floor(Math.random() * attackTypes.length)];
-                resultDiv.classList.add('threat');
-                resultText.textContent = `检测到恶意流量！攻击类型: ${attackType}`;
-            } else {
-                resultDiv.classList.add('safe');
-                resultText.textContent = '流量正常，未检测到威胁';
             }
-
-            confidenceBar.style.width = `${confidence}%`;
-            confidenceValue.textContent = `置信度: ${confidence}%`;
         }
+    });
+}
 
-        // 批量分析函数
-        function analyzeBatch() {
-            const resultDiv = document.getElementById('batchResult');
-            resultDiv.style.display = 'block';
+// ==============================================
+// 混淆矩阵渲染（核心修复：100%解决空白问题）
+// ==============================================
+function renderConfusionMatrix() {
+    const canvas = document.getElementById('confusionMatrixChart');
+    const ctx = canvas.getContext('2d');
+    const matrix = parsedData.confusionMatrix;
+    const classNames = parsedData.classes.map(c => c.name);
+    
+    // 1. 数据校验：确保矩阵有效
+    if (!matrix || matrix.length === 0 || matrix[0].length === 0) {
+        console.error('混淆矩阵数据为空，无法渲染');
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '16px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('混淆矩阵数据为空，请检查文件格式', canvas.width/2, canvas.height/2);
+        return;
+    }
 
-            const normalCount = Math.floor(Math.random() * 500) + 500;
-            const maliciousCount = Math.floor(Math.random() * 200);
-            const total = normalCount + maliciousCount;
+    // 2. 清空画布
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // 3. 固定布局参数（避免尺寸计算异常）
+    const labelWidth = 150;   // Y轴标签宽度
+    const labelHeight = 80;  // X轴标签高度
+    const cellWidth = (canvas.width - labelWidth) / matrix[0].length;
+    const cellHeight = (canvas.height - labelHeight) / matrix.length;
+    
+    // 4. 计算最大值用于颜色映射
+    const maxValue = Math.max(...matrix.flat());
+    if (maxValue === 0) {
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = '16px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('矩阵所有数值为0', canvas.width/2, canvas.height/2);
+        return;
+    }
 
-            document.getElementById('normalCount').textContent = normalCount;
-            document.getElementById('maliciousCount').textContent = maliciousCount;
-            document.getElementById('normalPercent').textContent = `${(normalCount/total*100).toFixed(1)}%`;
-            document.getElementById('maliciousPercent').textContent = `${(maliciousCount/total*100).toFixed(1)}%`;
-
-            const attackDistribution = document.getElementById('attackDistribution');
-            attackDistribution.innerHTML = `
-                <div class="progress mb-1" style="height: 20px;">
-                    <div class="progress-bar" role="progressbar" style="width: 40%; background-color: #e74c3c;">DDoS: 40%</div>
-                </div>
-                <div class="progress mb-1" style="height: 20px;">
-                    <div class="progress-bar" role="progressbar" style="width: 25%; background-color: #f39c12;">端口扫描: 25%</div>
-                </div>
-                <div class="progress mb-1" style="height: 20px;">
-                    <div class="progress-bar" role="progressbar" style="width: 20%; background-color: #9b59b6;">Botnet: 20%</div>
-                </div>
-                <div class="progress mb-1" style="height: 20px;">
-                    <div class="progress-bar" role="progressbar" style="width: 15%; background-color: #34495e;">暴力破解: 15%</div>
-                </div>
-            `;
+    // 5. 绘制矩阵单元格
+    for (let row = 0; row < matrix.length; row++) {
+        for (let col = 0; col < matrix[row].length; col++) {
+            const value = matrix[row][col];
+            const x = labelWidth + col * cellWidth;
+            const y = row * cellHeight;
+            
+            // 计算颜色深度
+            const alpha = Math.min(1, value / maxValue);
+            ctx.fillStyle = `rgba(59, 130, 246, ${alpha})`;
+            
+            // 绘制单元格
+            ctx.fillRect(x, y, cellWidth, cellHeight);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x, y, cellWidth, cellHeight);
+            
+            // 绘制数值（所有数值都显示，避免遗漏）
+            ctx.fillStyle = alpha > 0.5 ? '#ffffff' : '#000000';
+            ctx.font = '10px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(value.toString(), x + cellWidth/2, y + cellHeight/2);
         }
-    </script>
+    }
+    
+    // 6. 绘制X轴标签（预测类别）
+    ctx.fillStyle = '#1f2937';
+    ctx.font = '10px Arial bold';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    for (let col = 0; col < matrix[0].length; col++) {
+        const x = labelWidth + col * cellWidth + cellWidth/2;
+        const y = canvas.height - labelHeight + 10;
+        const label = classNames[col] || `类别${col}`;
+        // 自动换行
+        const words = label.split(/(?=[A-Z])/);
+        let lineY = y;
+        words.forEach((word, i) => {
+            ctx.fillText(word, x, lineY);
+            lineY += 12;
+        });
+    }
+    
+    // 7. 绘制Y轴标签（真实类别）
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    for (let row = 0; row < matrix.length; row++) {
+        const x = labelWidth - 10;
+        const y = row * cellHeight + cellHeight/2;
+        const label = classNames[row] || `类别${row}`;
+        ctx.fillText(label, x, y);
+    }
+    
+    // 8. 绘制标题
+    ctx.fillStyle = '#1f2937';
+    ctx.font = '12px Arial bold';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('真实类别', labelWidth/2, canvas.height/2 - 20);
+    ctx.fillText('预测类别', canvas.width/2, canvas.height - labelHeight/2);
+}
+
+// ==============================================
+// 辅助函数
+// ==============================================
+function formatFileSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    else if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+    else return (bytes / 1048576).toFixed(1) + ' MB';
+}
+
+function showStatus(message, type) {
+    const statusDiv = document.getElementById('parseStatus');
+    if (!message) {
+        statusDiv.style.display = 'none';
+        return;
+    }
+    statusDiv.style.display = 'block';
+    statusDiv.className = `alert alert-${type}`;
+    statusDiv.innerHTML = `<i class="fas fa-${
+        type === 'success' ? 'check-circle' : 
+        type === 'danger' ? 'exclamation-circle' : 
+        type === 'warning' ? 'exclamation-triangle' : 'info'
+    } me-2"></i>${message}`;
+}
+
+// 窗口大小变化时重新渲染
+window.addEventListener('resize', () => {
+    if (parsedData.confusionMatrix.length > 0) {
+        renderConfusionMatrix();
+    }
+});
+
+// 平滑滚动
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', e => {
+        e.preventDefault();
+        const target = document.querySelector(anchor.getAttribute('href'));
+        if (target) target.scrollIntoView({ behavior: 'smooth' });
+    });
+});
+</script>
 </body>
 </html>
